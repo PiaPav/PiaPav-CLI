@@ -6,26 +6,27 @@ import time
 from pathlib import Path
 
 import httpx
+import i18n
+from shell import run_shell
 from client import Client, ApiError
 from config import load_config, save_session
 from i18n import tr, initialize_language, save_language
 
 argparse._ = tr
 
-VERSION = '0.2.1'
+VERSION = '0.3.0'
 
-
-def configure_console() -> None:
+def configure_console():
     for stream in (sys.stdout, sys.stderr):
-        if stream is not None and hasattr(stream, "reconfigure"):
-            stream.reconfigure(encoding="utf-8", errors="replace")
-
+        if stream is not None and hasattr(stream, 'reconfigure'):
+            stream.reconfigure(encoding='utf-8', errors='replace')
 
 configure_console()
 
 
 def parser():
-    p = argparse.ArgumentParser(prog='piapav', description=tr('PiaPav architecture analysis client'))
+    p = argparse.ArgumentParser(prog='piapav', description=tr('PiaPav architecture analysis client'),
+                                epilog=tr('Interactive shell: help [command], clear/cls, exit/quit, version.'))
     p.add_argument('--version', action='version', version=VERSION)
     p.add_argument('--lang', choices=('en', 'ru'), help=tr('Interface language (en or ru)'))
     sub = p.add_subparsers(dest='command', required=True)
@@ -99,22 +100,21 @@ def run(args, client, interval):
     return 0
 
 
-def main():
+def execute(argv):
+    previous_language = i18n.LANG
+    keep_language = False
     try:
         bootstrap = argparse.ArgumentParser(add_help=False)
         bootstrap.add_argument('--lang', choices=('en', 'ru'))
-        early, remaining = bootstrap.parse_known_args()
-        # A direct language command should not trigger the first-run prompt.
-        if remaining[:1] == ['language'] and len(remaining) == 2 and remaining[1] in ('en', 'ru'):
-            initialize_language(remaining[1])
-        else:
-            initialize_language(early.lang)
+        early, remaining = bootstrap.parse_known_args(argv)
+        if early.lang:
+            i18n.select_language(early.lang)
         args = parser().parse_args((['--lang', early.lang] if early.lang else []) + remaining)
         if args.command == 'language':
             save_language(args.language)
+            keep_language = True
             print(tr('Language saved.'))
             return 0
-
         url, timeout, interval = load_config()
         client = Client(url, timeout)
         try:
@@ -125,6 +125,30 @@ def main():
         print('\n' + tr('Interrupted. Submitted analysis continues on the server.'), file=sys.stderr)
         return 130
     except (ApiError, httpx.HTTPError, OSError, ValueError, KeyError) as error:
+        print(tr('Error: {error}').format(error=tr(str(error))), file=sys.stderr)
+        return 1
+    finally:
+        if not keep_language:
+            i18n.select_language(previous_language)
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    try:
+        bootstrap = argparse.ArgumentParser(add_help=False)
+        bootstrap.add_argument('--lang', choices=('en', 'ru'))
+        early, remaining = bootstrap.parse_known_args(argv)
+        if remaining[:1] == ['language'] and len(remaining) == 2 and remaining[1] in ('en', 'ru'):
+            initialize_language(remaining[1])
+        else:
+            initialize_language(early.lang)
+        if not remaining:
+            url, _, _ = load_config()
+            return run_shell(execute, VERSION, url)
+        return execute(argv)
+    except KeyboardInterrupt:
+        return 130
+    except (OSError, ValueError, KeyError) as error:
         print(tr('Error: {error}').format(error=tr(str(error))), file=sys.stderr)
         return 1
 

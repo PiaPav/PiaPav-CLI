@@ -21,8 +21,12 @@ jobs:
         run: |
           chcp 65001
           [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new()
-          .\dist\piapav.exe --lang ru --help
           .\dist\piapav.exe --lang en --help
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\dist\piapav.exe --lang ru --help
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          @('help analyze', 'unknown-command', 'version', 'exit') | .\dist\piapav.exe --lang ru
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - run: Copy-Item config.toml dist/config.toml
       - run: Compress-Archive -Path dist/piapav.exe,dist/config.toml -DestinationPath piapav-windows.zip
       - uses: softprops/action-gh-release@v2

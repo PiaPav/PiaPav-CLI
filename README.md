@@ -26,7 +26,7 @@ Copy-Item config.toml dist/config.toml
 .\dist\piapav.exe --help
 ```
 
-Commit uv.lock before pushing a version tag (e.g. v0.1.0). The included workflow builds and publishes the Windows release.
+Commit uv.lock before pushing a version tag (e.g. v0.3.0). The included workflow builds and publishes the Windows release.
 
 ## Language / Язык
 
@@ -51,4 +51,18 @@ On first interactive launch, choose `1` (English) or `2` (Русский). The c
 
 Выполните `register` для регистрации, `login` для входа, `analyze` для отправки репозитория, `list` для списка проектов, `get` для результата, `refresh` для обновления токенов, `logout` для выхода и `health` для проверки API. Примеры команд приведены выше. `--help` выводит справку, в том числе для каждой команды. Анализ опрашивается каждую секунду по умолчанию; `--no-wait` отключает ожидание, `--output` сохраняет JSON. Ctrl+C прекращает опрос, но не отменяет анализ на сервере. Пароль не сохраняется; JWT хранятся локально без шифрования. Для удалённого API используйте HTTPS.
 
-Для сборки используйте команды из раздела Development. Перед публикацией тега `v0.2.0` добавьте сгенерированный `uv.lock` в Git.
+Для сборки используйте команды из раздела Development. Перед публикацией тега `v0.3.0` добавьте сгенерированный `uv.lock` в Git.
+
+## Interactive shell / Интерактивная оболочка
+
+Launch `piapav.exe` without arguments (or double-click it) to enter the `piapav>` shell. Existing commands work without the executable prefix. Use `help`, `help analyze`, `clear` / `cls`, `version`, `exit` / `quit`. Ctrl+C interrupts the current operation without closing the shell or canceling a submitted analysis. Quote arguments containing spaces. Windows backslashes are preserved.
+
+Запустите `piapav.exe` без аргументов или двойным щелчком. В оболочке `piapav>` вводите обычные команды без префикса `piapav.exe`. Команды `help`, `help analyze`, `clear` / `cls`, `version`, `exit` / `quit` работают локально. Ctrl+C прерывает текущую операцию, но не закрывает оболочку и не отменяет отправленный анализ. Аргументы с пробелами заключайте в кавычки.
+
+```text
+piapav> language ru
+piapav> help analyze
+piapav> login --login test_user
+piapav> get 1 --output "C:\Users\Public\result.json"
+piapav> exit
+```

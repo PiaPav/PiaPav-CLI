@@ -5,6 +5,10 @@ from config import SESSION
 LANG = 'en'
 PREFERENCE = SESSION.with_name('language.json')
 RU = {
+    'Server': 'Сервер',
+    'Type help for commands; exit to quit.': 'Введите help для просмотра команд, exit для выхода.',
+    'Interactive shell: help [command], clear/cls, exit/quit, version.': 'Интерактивная оболочка: help [команда], clear/cls, exit/quit, version.',
+
     'PiaPav architecture analysis client': 'PiaPav — клиент архитектурного анализа',
     'Register an account': 'Зарегистрировать аккаунт',
     'Log in and save JWT tokens': 'Войти и сохранить JWT-токены',
