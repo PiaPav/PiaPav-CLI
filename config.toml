@@ -1,0 +1,6 @@
+[server]
+url = "http://127.0.0.1:8000"
+timeout = 120
+
+[analysis]
+poll_interval = 1

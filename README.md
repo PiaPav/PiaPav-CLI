@@ -1,0 +1,54 @@
+# PiaPav CLI
+
+Windows CLI for PiaPav Gateway. Download piapav-windows.zip from Releases and unpack it. Edit config.toml beside piapav.exe to change the server URL (default http://127.0.0.1:8000).
+
+```powershell
+.\piapav.exe --help
+.\piapav.exe register --name Test --surname User --login test_user
+.\piapav.exe login --login test_user
+.\piapav.exe analyze --name Click --url https://github.com/pallets/click --branch main --output result.json
+.\piapav.exe list
+.\piapav.exe get 1
+.\piapav.exe health
+.\piapav.exe logout
+```
+
+Passwords are prompted, not stored. Tokens are stored locally as JSON, scoped by server URL, not encrypted. Use HTTPS for remote servers. Ctrl+C stops polling without canceling server-side analysis. Use `analyze --no-wait` to submit without polling.
+
+## Development (Windows)
+
+```powershell
+uv lock
+uv sync
+uv run python src/main.py --help
+uv run pyinstaller --clean --onefile --name piapav src/main.py
+Copy-Item config.toml dist/config.toml
+.\dist\piapav.exe --help
+```
+
+Commit uv.lock before pushing a version tag (e.g. v0.1.0). The included workflow builds and publishes the Windows release.
+
+## Language / Язык
+
+On first interactive launch, choose `1` (English) or `2` (Русский). The choice is saved in `%LOCALAPPDATA%\PiaPav\language.json`. Non-interactive runs default to English if no preference exists.
+
+При первом интерактивном запуске выберите `1` (English) или `2` (Русский). Выбор сохраняется для следующих запусков. Для смены языка используйте:
+
+```powershell
+.\piapav.exe language ru
+.\piapav.exe language en
+.\piapav.exe --lang ru --help
+.\piapav.exe --lang en analyze --help
+```
+
+`language` saves a preference; `--lang` overrides it for one invocation. Command names, JSON keys, server responses and analysis text are unchanged.
+
+Команда `language` сохраняет выбор, а `--lang` действует только на текущий запуск. Имена команд, ключи JSON, ответы сервера и текст архитектурного заключения не переводятся.
+
+## Краткая инструкция на русском
+
+Скачайте `piapav-windows.zip` из Releases и распакуйте. Адрес API задаётся в `config.toml` рядом с `piapav.exe` (по умолчанию `http://127.0.0.1:8000`).
+
+Выполните `register` для регистрации, `login` для входа, `analyze` для отправки репозитория, `list` для списка проектов, `get` для результата, `refresh` для обновления токенов, `logout` для выхода и `health` для проверки API. Примеры команд приведены выше. `--help` выводит справку, в том числе для каждой команды. Анализ опрашивается каждую секунду по умолчанию; `--no-wait` отключает ожидание, `--output` сохраняет JSON. Ctrl+C прекращает опрос, но не отменяет анализ на сервере. Пароль не сохраняется; JWT хранятся локально без шифрования. Для удалённого API используйте HTTPS.
+
+Для сборки используйте команды из раздела Development. Перед публикацией тега `v0.2.0` добавьте сгенерированный `uv.lock` в Git.
