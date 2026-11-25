@@ -4,6 +4,9 @@ on:
     tags: ['v*']
 permissions:
   contents: write
+env:
+  PYTHONUTF8: "1"
+  PYTHONIOENCODING: "utf-8"
 jobs:
   build:
     runs-on: windows-latest
@@ -13,8 +16,13 @@ jobs:
       - run: uv python install 3.13
       - run: uv sync --locked
       - run: uv run pyinstaller --clean --onefile --name piapav src/main.py
-      - run: .\dist\piapav.exe --lang en --help
-      - run: .\dist\piapav.exe --lang ru --help
+      - name: Smoke test
+        shell: pwsh
+        run: |
+          chcp 65001
+          [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new()
+          .\dist\piapav.exe --lang ru --help
+          .\dist\piapav.exe --lang en --help
       - run: Copy-Item config.toml dist/config.toml
       - run: Compress-Archive -Path dist/piapav.exe,dist/config.toml -DestinationPath piapav-windows.zip
       - uses: softprops/action-gh-release@v2

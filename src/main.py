@@ -12,7 +12,16 @@ from i18n import tr, initialize_language, save_language
 
 argparse._ = tr
 
-VERSION = '0.2.0'
+VERSION = '0.2.1'
+
+
+def configure_console() -> None:
+    for stream in (sys.stdout, sys.stderr):
+        if stream is not None and hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+
+
+configure_console()
 
 
 def parser():
