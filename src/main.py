@@ -15,7 +15,7 @@ from i18n import tr, initialize_language, save_language
 
 argparse._ = tr
 
-VERSION = '0.4.0'
+VERSION = '0.4.1'
 
 def configure_console():
     for stream in (sys.stdout, sys.stderr):

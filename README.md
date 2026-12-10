@@ -26,7 +26,7 @@ Copy-Item config.toml dist/config.toml
 .\dist\piapav.exe --help
 ```
 
-Commit uv.lock before pushing a version tag (e.g. v0.4.0). The included workflow builds and publishes the Windows release.
+Commit uv.lock before pushing a version tag (e.g. v0.4.1). The included workflow builds and publishes the Windows release.
 
 ## Language / Язык
 
@@ -51,7 +51,7 @@ On first interactive launch, choose `1` (English) or `2` (Русский). The c
 
 Выполните `register` для регистрации, `login` для входа, `analyze` для отправки репозитория, `list` для списка проектов, `get` для результата, `refresh` для обновления токенов, `logout` для выхода и `health` для проверки API. Примеры команд приведены выше. `--help` выводит справку, в том числе для каждой команды. Анализ опрашивается каждую секунду по умолчанию; `--no-wait` отключает ожидание, `--output` сохраняет JSON. Ctrl+C прекращает опрос, но не отменяет анализ на сервере. Пароль не сохраняется; JWT хранятся локально без шифрования. Для удалённого API используйте HTTPS.
 
-Для сборки используйте команды из раздела Development. Перед публикацией тега `v0.4.0` добавьте сгенерированный `uv.lock` в Git.
+Для сборки используйте команды из раздела Development. Перед публикацией тега `v0.4.1` добавьте сгенерированный `uv.lock` в Git.
 
 ## Interactive shell / Интерактивная оболочка
 
@@ -106,3 +106,17 @@ CLI не сохраняет API-ключи. Для `list`, `get`, `analyze` ис
 выполняется через JWT. При ошибке ключа перехода на JWT нет. `logout` не отзывает
 ключи и не очищает переменную окружения. В интерактивной оболочке команды
 работают без префикса исполняемого файла; `help keys create` выводит справку.
+
+### API errors / Ошибки API
+
+Known API error codes are translated into the selected CLI language (`--lang en` or
+`--lang ru`). Errors go to stderr with the HTTP status and exit code 1. HTTP 422
+shows invalid field names without echoing their submitted values. HTTP 429 shows
+a token-quota message when the server identifies token exhaustion; otherwise it
+reports a generic request/quota limit. No automatic retry is performed for 429.
+
+Известные ошибки API выводятся на выбранном языке в stderr с HTTP-кодом и кодом
+завершения 1. Для HTTP 422 отображаются имена некорректных полей без переданных
+значений. При HTTP 429 выводится сообщение об исчерпании токенов, если причина
+распознаётся из ответа сервера; иначе выводится общее сообщение о лимите.
+Автоматического повтора запроса при 429 нет.
