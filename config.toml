@@ -1,5 +1,5 @@
 [server]
-url = "http://127.0.0.1:8000"
+url = "https://api.piapav.ru"
 timeout = 120
 
 [analysis]
