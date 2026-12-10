@@ -34,8 +34,8 @@ RU = {
 
     'Key name must contain 1 to 128 characters.': 'Имя ключа должно содержать от 1 до 128 символов.',
     'Expiry must be an integer from 1 to 365.': 'Срок действия должен быть целым числом от 1 до 365.',
-    'API key for project commands (or PIAPAV_API_KEY)': 'API-ключ для команд проектов (или PIAPAV_API_KEY)',
-    'Use saved JWT instead of environment API key': 'Использовать сохранённый JWT вместо API-ключа из окружения',
+    'API key for project commands or shell session (or PIAPAV_API_KEY)': 'API-ключ для команд проектов или сеанса оболочки (или PIAPAV_API_KEY)',
+    'Use saved JWT instead of session or environment API key': 'Использовать сохранённый JWT вместо ключа сеанса или окружения',
     'Manage API keys (JWT required)': 'Управление API-ключами (требуется JWT)',
     'List API keys': 'Список API-ключей',
     'Create API key': 'Создать API-ключ',

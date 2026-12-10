@@ -15,7 +15,7 @@ from i18n import tr, initialize_language, save_language
 
 argparse._ = tr
 
-VERSION = '0.4.1'
+VERSION = '0.4.2'
 
 def configure_console():
     for stream in (sys.stdout, sys.stderr):
@@ -47,8 +47,8 @@ def parser():
     p.add_argument('--version', action='version', version=VERSION)
     p.add_argument('--lang', choices=('en', 'ru'), help=tr('Interface language (en or ru)'))
     auth = p.add_mutually_exclusive_group()
-    auth.add_argument('--api-key', help=tr('API key for project commands (or PIAPAV_API_KEY)'))
-    auth.add_argument('--jwt', action='store_true', help=tr('Use saved JWT instead of environment API key'))
+    auth.add_argument('--api-key', help=tr('API key for project commands or shell session (or PIAPAV_API_KEY)'))
+    auth.add_argument('--jwt', action='store_true', help=tr('Use saved JWT instead of session or environment API key'))
     sub = p.add_subparsers(dest='command', required=True)
     def command(name, description):
         return sub.add_parser(name, help=tr(description), description=tr(description))
@@ -137,7 +137,7 @@ def run(args, client, interval):
     return 0
 
 
-def execute(argv):
+def execute(argv, session_api_key=None, session_jwt=False):
     previous_language = i18n.LANG
     keep_language = False
     try:
@@ -155,7 +155,9 @@ def execute(argv):
         url, timeout, interval = load_config()
         if args.api_key is not None and args.command not in ('list', 'get', 'analyze'):
             raise ApiError(tr('--api-key is only supported for list, get and analyze.'))
-        api_key = None if args.jwt else (args.api_key if args.api_key is not None else os.environ.get('PIAPAV_API_KEY') or None)
+        api_key = None if args.jwt else (args.api_key if args.api_key is not None else
+            session_api_key if session_api_key is not None else
+            None if session_jwt else os.environ.get('PIAPAV_API_KEY') or None)
         if api_key is not None and (not api_key.strip() or any(ord(c) < 33 or ord(c) > 126 for c in api_key)):
             if args.command in ('list', 'get', 'analyze'):
                 raise ApiError(tr('Invalid API key format.'))
@@ -185,9 +187,17 @@ def main(argv=None):
             initialize_language(remaining[1])
         else:
             initialize_language(early.lang)
-        if not remaining:
+        startup = argparse.ArgumentParser(add_help=False)
+        auth = startup.add_mutually_exclusive_group()
+        auth.add_argument('--api-key')
+        auth.add_argument('--jwt', action='store_true')
+        mode, commands = startup.parse_known_args(remaining)
+        if not commands:
+            if mode.api_key is not None and (not mode.api_key.strip() or any(ord(c) < 33 or ord(c) > 126 for c in mode.api_key)):
+                print(tr('Error: {error}').format(error=tr('Invalid API key format.')), file=sys.stderr)
+                return 1
             url, _, _ = load_config()
-            return run_shell(execute, VERSION, url)
+            return run_shell(lambda args: execute(args, session_api_key=mode.api_key, session_jwt=mode.jwt), VERSION, url)
         return execute(argv)
     except KeyboardInterrupt:
         return 130

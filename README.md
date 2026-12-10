@@ -26,7 +26,7 @@ Copy-Item config.toml dist/config.toml
 .\dist\piapav.exe --help
 ```
 
-Commit uv.lock before pushing a version tag (e.g. v0.4.1). The included workflow builds and publishes the Windows release.
+Commit uv.lock before pushing a version tag (e.g. v0.4.2). The included workflow builds and publishes the Windows release.
 
 ## Language / Язык
 
@@ -51,7 +51,7 @@ On first interactive launch, choose `1` (English) or `2` (Русский). The c
 
 Выполните `register` для регистрации, `login` для входа, `analyze` для отправки репозитория, `list` для списка проектов, `get` для результата, `refresh` для обновления токенов, `logout` для выхода и `health` для проверки API. Примеры команд приведены выше. `--help` выводит справку, в том числе для каждой команды. Анализ опрашивается каждую секунду по умолчанию; `--no-wait` отключает ожидание, `--output` сохраняет JSON. Ctrl+C прекращает опрос, но не отменяет анализ на сервере. Пароль не сохраняется; JWT хранятся локально без шифрования. Для удалённого API используйте HTTPS.
 
-Для сборки используйте команды из раздела Development. Перед публикацией тега `v0.4.1` добавьте сгенерированный `uv.lock` в Git.
+Для сборки используйте команды из раздела Development. Перед публикацией тега `v0.4.2` добавьте сгенерированный `uv.lock` в Git.
 
 ## Interactive shell / Интерактивная оболочка
 
@@ -92,6 +92,16 @@ Remove-Item Env:PIAPAV_API_KEY
 ```
 
 Alternatively, `--api-key <key>` before the command overrides the environment.
+To start an interactive shell with a key for the entire session:
+
+```powershell
+.\piapav.exe --api-key '<key>'
+```
+
+Then enter `list`, `get 1` or `analyze` normally. A per-command `--api-key`
+overrides the session key; `--jwt` overrides it for one command. Starting with
+`--jwt` disables the environment key for the session. The startup key is not
+saved to disk. Key management still requires JWT.
 Avoid this option in automation because command-line secrets may be visible in
 history or process listings. Project requests use exactly one authentication
 header. API-key failures do not trigger JWT refresh or fallback. Key management
@@ -106,6 +116,13 @@ CLI не сохраняет API-ключи. Для `list`, `get`, `analyze` ис
 выполняется через JWT. При ошибке ключа перехода на JWT нет. `logout` не отзывает
 ключи и не очищает переменную окружения. В интерактивной оболочке команды
 работают без префикса исполняемого файла; `help keys create` выводит справку.
+
+Для запуска оболочки с ключом на весь сеанс: `.\piapav.exe --api-key '<key>'`.
+Внутри оболочки вводите `list`, `get 1`, `analyze` без повторного ввода ключа.
+Явный `--api-key` переопределяет ключ сеанса для одной команды, а `--jwt`
+выбирает JWT для одной команды. При запуске с `--jwt` ключ из окружения
+игнорируется на весь сеанс. Ключ не сохраняется на диск; аргументы запуска
+могут быть видны в истории команд и списке процессов.
 
 ### API errors / Ошибки API
 
