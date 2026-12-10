@@ -1,6 +1,7 @@
 import argparse
 import getpass
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -14,7 +15,7 @@ from i18n import tr, initialize_language, save_language
 
 argparse._ = tr
 
-VERSION = '0.3.0'
+VERSION = '0.4.0'
 
 def configure_console():
     for stream in (sys.stdout, sys.stderr):
@@ -24,11 +25,30 @@ def configure_console():
 configure_console()
 
 
+def key_name(value):
+    if not 1 <= len(value) <= 128:
+        raise argparse.ArgumentTypeError(tr('Key name must contain 1 to 128 characters.'))
+    return value
+
+
+def expiry_days(value):
+    try:
+        days = int(value)
+    except ValueError:
+        days = 0
+    if not 1 <= days <= 365:
+        raise argparse.ArgumentTypeError(tr('Expiry must be an integer from 1 to 365.'))
+    return days
+
+
 def parser():
     p = argparse.ArgumentParser(prog='piapav', description=tr('PiaPav architecture analysis client'),
                                 epilog=tr('Interactive shell: help [command], clear/cls, exit/quit, version.'))
     p.add_argument('--version', action='version', version=VERSION)
     p.add_argument('--lang', choices=('en', 'ru'), help=tr('Interface language (en or ru)'))
+    auth = p.add_mutually_exclusive_group()
+    auth.add_argument('--api-key', help=tr('API key for project commands (or PIAPAV_API_KEY)'))
+    auth.add_argument('--jwt', action='store_true', help=tr('Use saved JWT instead of environment API key'))
     sub = p.add_subparsers(dest='command', required=True)
     def command(name, description):
         return sub.add_parser(name, help=tr(description), description=tr(description))
@@ -50,6 +70,14 @@ def parser():
     a.add_argument('--branch', required=True, help=tr('Git branch name'))
     a.add_argument('--no-wait', action='store_true', help=tr('Return immediately after submission'))
     a.add_argument('--output', type=Path, help=tr('Save response JSON to file'))
+    keys = command('keys', 'Manage API keys (JWT required)')
+    key_sub = keys.add_subparsers(dest='key_command', required=True)
+    key_sub.add_parser('list', help=tr('List API keys'), description=tr('List API keys'))
+    create = key_sub.add_parser('create', help=tr('Create API key'), description=tr('Create API key'))
+    create.add_argument('--name', required=True, type=key_name, help=tr('Key name'))
+    create.add_argument('--expires-in-days', required=True, type=expiry_days, help=tr('Validity in days (1–365)'))
+    revoke = key_sub.add_parser('revoke', help=tr('Revoke API key'), description=tr('Revoke API key'))
+    revoke.add_argument('key_id', type=int, help=tr('Key ID'))
     return p
 
 
@@ -79,20 +107,29 @@ def run(args, client, interval):
         print(tr('Logged out locally.'))
     elif cmd == 'health':
         output(client.request('GET', '/health'))
+    elif cmd == 'keys':
+        if args.key_command == 'list':
+            output(client.request('GET', '/v1/api-keys', auth=True))
+        elif args.key_command == 'create':
+            output(client.request('POST', '/v1/api-keys', {
+                'name': args.name, 'expires_in_days': args.expires_in_days}, auth=True))
+        elif args.key_command == 'revoke':
+            client.request('DELETE', f'/v1/api-keys/{args.key_id}', auth=True)
+            print(tr('API key revoked.'))
     elif cmd == 'list':
-        output(client.request('GET', '/v1/project', auth=True))
+        output(client.request('GET', '/v1/project', auth=True, allow_api_key=True))
     elif cmd == 'get':
-        output(client.request('GET', f'/v1/project/{args.project_id}', auth=True), args.output)
+        output(client.request('GET', f'/v1/project/{args.project_id}', auth=True, allow_api_key=True), args.output)
     elif cmd == 'analyze':
         data = client.request('POST', '/v1/project', {
-            'name': args.name, 'repository_url': args.url, 'branch': args.branch}, auth=True)
+            'name': args.name, 'repository_url': args.url, 'branch': args.branch}, auth=True, allow_api_key=True)
         project_id = data['id']
         print(f"{tr('Project ID')}: {project_id}", file=sys.stderr)
         if not args.no_wait:
             print(tr('Waiting for analysis... (Ctrl+C stops polling, not analysis)'), file=sys.stderr)
             while data['status'] == 'pending':
                 time.sleep(interval)
-                data = client.request('GET', f'/v1/project/{project_id}', auth=True)
+                data = client.request('GET', f'/v1/project/{project_id}', auth=True, allow_api_key=True)
             if data['status'] not in ('completed', 'failed'):
                 raise ApiError(tr('Unknown project status: {status}').format(status=data['status']))
         output(data, args.output)
@@ -116,7 +153,13 @@ def execute(argv):
             print(tr('Language saved.'))
             return 0
         url, timeout, interval = load_config()
-        client = Client(url, timeout)
+        if args.api_key is not None and args.command not in ('list', 'get', 'analyze'):
+            raise ApiError(tr('--api-key is only supported for list, get and analyze.'))
+        api_key = None if args.jwt else (args.api_key if args.api_key is not None else os.environ.get('PIAPAV_API_KEY') or None)
+        if api_key is not None and (not api_key.strip() or any(ord(c) < 33 or ord(c) > 126 for c in api_key)):
+            if args.command in ('list', 'get', 'analyze'):
+                raise ApiError(tr('Invalid API key format.'))
+        client = Client(url, timeout, api_key=api_key)
         try:
             return run(args, client, interval)
         finally:

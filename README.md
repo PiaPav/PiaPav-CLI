@@ -26,7 +26,7 @@ Copy-Item config.toml dist/config.toml
 .\dist\piapav.exe --help
 ```
 
-Commit uv.lock before pushing a version tag (e.g. v0.3.0). The included workflow builds and publishes the Windows release.
+Commit uv.lock before pushing a version tag (e.g. v0.4.0). The included workflow builds and publishes the Windows release.
 
 ## Language / Язык
 
@@ -51,7 +51,7 @@ On first interactive launch, choose `1` (English) or `2` (Русский). The c
 
 Выполните `register` для регистрации, `login` для входа, `analyze` для отправки репозитория, `list` для списка проектов, `get` для результата, `refresh` для обновления токенов, `logout` для выхода и `health` для проверки API. Примеры команд приведены выше. `--help` выводит справку, в том числе для каждой команды. Анализ опрашивается каждую секунду по умолчанию; `--no-wait` отключает ожидание, `--output` сохраняет JSON. Ctrl+C прекращает опрос, но не отменяет анализ на сервере. Пароль не сохраняется; JWT хранятся локально без шифрования. Для удалённого API используйте HTTPS.
 
-Для сборки используйте команды из раздела Development. Перед публикацией тега `v0.3.0` добавьте сгенерированный `uv.lock` в Git.
+Для сборки используйте команды из раздела Development. Перед публикацией тега `v0.4.0` добавьте сгенерированный `uv.lock` в Git.
 
 ## Interactive shell / Интерактивная оболочка
 
@@ -66,3 +66,43 @@ piapav> login --login test_user
 piapav> get 1 --output "C:\Users\Public\result.json"
 piapav> exit
 ```
+
+## API keys / API-ключи
+
+Log in with JWT to manage keys. Creation returns the full secret in JSON;
+store it securely, since listing keys returns metadata only. Keys are not saved by the CLI.
+
+```powershell
+.\piapav.exe login --login test_user
+.\piapav.exe keys create --name "CI/CD" --expires-in-days 90
+.\piapav.exe keys list
+.\piapav.exe keys revoke 12
+```
+
+For automation, inject `PIAPAV_API_KEY` from your CI secret store or set it in
+PowerShell (replace the placeholder with your key):
+
+```powershell
+$env:PIAPAV_API_KEY = '<key>'
+.\piapav.exe list
+.\piapav.exe get 1
+.\piapav.exe analyze --name Click --url https://github.com/pallets/click --branch main
+.\piapav.exe --jwt list
+Remove-Item Env:PIAPAV_API_KEY
+```
+
+Alternatively, `--api-key <key>` before the command overrides the environment.
+Avoid this option in automation because command-line secrets may be visible in
+history or process listings. Project requests use exactly one authentication
+header. API-key failures do not trigger JWT refresh or fallback. Key management
+always uses JWT, even if `PIAPAV_API_KEY` is set. `logout` clears only local JWT;
+it does not revoke keys or unset environment variables. Use HTTPS.
+
+Для управления ключами выполните `login`, затем `keys create`, `keys list` или
+`keys revoke`. Секрет выводится при создании; сохраните его безопасно.
+CLI не сохраняет API-ключи. Для `list`, `get`, `analyze` используется ключ из
+`PIAPAV_API_KEY` либо глобального аргумента `--api-key` (он имеет приоритет).
+`--jwt` принудительно выбирает сохранённый JWT. Управление ключами всегда
+выполняется через JWT. При ошибке ключа перехода на JWT нет. `logout` не отзывает
+ключи и не очищает переменную окружения. В интерактивной оболочке команды
+работают без префикса исполняемого файла; `help keys create` выводит справку.

@@ -5,6 +5,21 @@ from config import SESSION
 LANG = 'en'
 PREFERENCE = SESSION.with_name('language.json')
 RU = {
+    'Key name must contain 1 to 128 characters.': 'Имя ключа должно содержать от 1 до 128 символов.',
+    'Expiry must be an integer from 1 to 365.': 'Срок действия должен быть целым числом от 1 до 365.',
+    'API key for project commands (or PIAPAV_API_KEY)': 'API-ключ для команд проектов (или PIAPAV_API_KEY)',
+    'Use saved JWT instead of environment API key': 'Использовать сохранённый JWT вместо API-ключа из окружения',
+    'Manage API keys (JWT required)': 'Управление API-ключами (требуется JWT)',
+    'List API keys': 'Список API-ключей',
+    'Create API key': 'Создать API-ключ',
+    'Revoke API key': 'Отозвать API-ключ',
+    'Key name': 'Имя ключа',
+    'Validity in days (1–365)': 'Срок действия в днях (1–365)',
+    'Key ID': 'ID ключа',
+    'API key revoked.': 'API-ключ отозван.',
+    '--api-key is only supported for list, get and analyze.': '--api-key поддерживается только командами list, get и analyze.',
+    'Invalid API key format.': 'Недопустимый формат API-ключа.',
+
     'Server': 'Сервер',
     'Type help for commands; exit to quit.': 'Введите help для просмотра команд, exit для выхода.',
     'Interactive shell: help [command], clear/cls, exit/quit, version.': 'Интерактивная оболочка: help [команда], clear/cls, exit/quit, version.',
