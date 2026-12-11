@@ -61,7 +61,7 @@ jobs:
 
           cat > "$pkg/DEBIAN/control" <<CONTROL
           Package: piapav-cli
-          Version: ${version}-3
+          Version: ${version}
           Architecture: ${arch}
           Maintainer: PiaPav contributors
           Depends: libc6 (>= 2.39), zlib1g
