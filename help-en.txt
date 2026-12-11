@@ -1,0 +1,358 @@
+
+PiaPav CLI v0.4.6
+Software architecture analysis client
+
+USAGE:
+    piapav [--lang {en,ru}] [--api-key KEY | --jwt] [COMMAND]
+
+ACCOUNT:
+    register       Create an account. Password is requested interactively.
+    login          Sign in and save JWT tokens locally for the configured server.
+    logout         Remove saved JWT tokens for this server.
+    refresh        Renew the saved JWT session.
+
+PROJECTS:
+    analyze        Submit a GitHub repository for architecture analysis.
+    list           Print the available projects as JSON.
+    get            Retrieve a project status and analysis result.
+
+API KEYS (JWT):
+    keys list      List API keys and their metadata.
+    keys create    Create a named API key with a limited lifetime.
+    keys revoke    Revoke an API key by ID.
+
+SYSTEM:
+    health         Check the configured API server.
+    language       Save the interface language.
+
+INTERACTIVE SHELL:
+    help           Show general or command-specific help.
+    version        Display the CLI version.
+    clear          Clear the console.
+    exit           Close the interactive shell.
+
+GLOBAL OPTIONS:
+    --api-key KEY  API key for projects or shell session (PIAPAV_API_KEY)
+    --jwt          Use saved JWT instead of session/environment key
+    --lang en|ru   Interface language
+    --version     Show version
+    -h, --help    Show help
+
+QUICK START:
+    piapav login --login username
+    piapav list
+    piapav --api-key YOUR_KEY
+
+DETAILED HELP:
+    piapav analyze --help
+    piapav keys create --help
+    help analyze  /  help keys create (in shell)
+
+API: https://api.piapav.ru (default)
+
+
+usage: piapav register [-h] --name NAME --surname SURNAME --login LOGIN
+
+Create an account. Password is requested interactively.
+
+options:
+  -h, --help         show this help message and exit
+  --name NAME        Name
+  --surname SURNAME  Surname
+  --login LOGIN      Login
+
+AUTHENTICATION:
+    Not required
+
+EXAMPLES:
+    register --name Ivan --surname Ivanov --login ivan
+
+NOTES:
+    Then use login to sign in.
+
+
+usage: piapav login [-h] --login LOGIN
+
+Sign in and save JWT tokens locally for the configured server.
+
+options:
+  -h, --help     show this help message and exit
+  --login LOGIN  Login
+
+AUTHENTICATION:
+    Not required
+
+EXAMPLES:
+    login --login ivan
+
+NOTES:
+    The password is requested interactively.
+
+
+usage: piapav language [-h] {en,ru}
+
+Save the interface language.
+
+positional arguments:
+  {en,ru}     Interface language (en or ru)
+
+options:
+  -h, --help  show this help message and exit
+
+AUTHENTICATION:
+    Local operation
+
+EXAMPLES:
+    language ru
+    language en
+
+NOTES:
+    Use --lang for a single invocation.
+
+
+usage: piapav refresh [-h]
+
+Renew the saved JWT session.
+
+options:
+  -h, --help  show this help message and exit
+
+AUTHENTICATION:
+    Saved refresh token
+
+EXAMPLES:
+    refresh
+
+NOTES:
+    Sign in again if the refresh token is invalid.
+
+
+usage: piapav logout [-h]
+
+Remove saved JWT tokens for this server.
+
+options:
+  -h, --help  show this help message and exit
+
+AUTHENTICATION:
+    Local operation
+
+EXAMPLES:
+    logout
+
+NOTES:
+    Does not revoke API keys or clear the shell API key.
+
+
+usage: piapav health [-h]
+
+Check the configured API server.
+
+options:
+  -h, --help  show this help message and exit
+
+AUTHENTICATION:
+    Not required
+
+EXAMPLES:
+    health
+
+NOTES:
+    Does not require an account.
+
+
+usage: piapav list [-h]
+
+Print the available projects as JSON.
+
+options:
+  -h, --help  show this help message and exit
+
+AUTHENTICATION:
+    JWT or API key
+
+EXAMPLES:
+    list
+    --api-key YOUR_KEY list
+
+NOTES:
+    Use get with a project ID to retrieve the full result.
+
+
+usage: piapav get [-h] [--output OUTPUT] project_id
+
+Retrieve a project status and analysis result.
+
+positional arguments:
+  project_id       Project ID
+
+options:
+  -h, --help       show this help message and exit
+  --output OUTPUT  Save response JSON to file
+
+AUTHENTICATION:
+    JWT or API key
+
+EXAMPLES:
+    get 15
+    get 15 --output result.json
+
+NOTES:
+    The response is printed even when --output is specified.
+
+
+usage: piapav analyze [-h] --name NAME --url URL --branch BRANCH [--no-wait]
+                      [--output OUTPUT]
+
+Submit a GitHub repository for architecture analysis.
+
+options:
+  -h, --help       show this help message and exit
+  --name NAME      Project name
+  --url URL        Public GitHub repository URL
+  --branch BRANCH  Git branch name
+  --no-wait        Return immediately after submission
+  --output OUTPUT  Save response JSON to file
+
+AUTHENTICATION:
+    JWT or API key
+
+EXAMPLES:
+    analyze --name Demo --url https://github.com/user/repo --branch main
+    analyze --name Demo --url https://github.com/user/repo --branch main --no-wait
+
+NOTES:
+    pending: in progress; completed: finished; failed: analysis failed.
+    --no-wait returns after submission. Ctrl+C stops polling, not server analysis.
+    Related commands: list, get.
+
+
+usage: piapav keys [-h] {list,create,revoke} ...
+
+Manage personal API keys.
+
+positional arguments:
+  {list,create,revoke}
+    list                List API keys
+    create              Create API key
+    revoke              Revoke API key
+
+options:
+  -h, --help            show this help message and exit
+
+AUTHENTICATION:
+    JWT only (login first)
+
+EXAMPLES:
+    keys list
+    keys create --name CI --expires-in-days 90
+    keys revoke 12
+
+NOTES:
+    Use help keys create for details. JWT is required even in an API-key shell.
+
+
+usage: piapav keys list [-h]
+
+List API keys and their metadata.
+
+options:
+  -h, --help  show this help message and exit
+
+AUTHENTICATION:
+    JWT only (login first)
+
+EXAMPLES:
+    keys list
+
+NOTES:
+    Full key values are not returned.
+
+
+usage: piapav keys create [-h] --name NAME --expires-in-days EXPIRES_IN_DAYS
+
+Create a named API key with a limited lifetime.
+
+options:
+  -h, --help            show this help message and exit
+  --name NAME           Key name
+  --expires-in-days EXPIRES_IN_DAYS
+                        Validity in days (1–365)
+
+AUTHENTICATION:
+    JWT only (login first)
+
+EXAMPLES:
+    keys create --name CI --expires-in-days 90
+
+NOTES:
+    Name: 1–128 characters; lifetime: 1–365 days. Save the key securely: its full value is returned at creation.
+
+
+usage: piapav keys revoke [-h] key_id
+
+Revoke an API key by ID.
+
+positional arguments:
+  key_id      Key ID
+
+options:
+  -h, --help  show this help message and exit
+
+AUTHENTICATION:
+    JWT only (login first)
+
+EXAMPLES:
+    keys revoke 12
+
+NOTES:
+    Use keys list to find the ID. The revoked key can no longer authenticate.
+
+
+HELP — Show general or command-specific help.
+
+AUTHENTICATION:
+    Local operation
+
+EXAMPLES:
+    help
+    help analyze
+    help keys create
+
+NOTES:
+    Shell command only; outside the shell use --help.
+
+VERSION — Display the CLI version.
+
+AUTHENTICATION:
+    Local operation
+
+EXAMPLES:
+    version
+
+NOTES:
+    Outside the shell use --version.
+
+CLEAR — Clear the console.
+
+AUTHENTICATION:
+    Local operation
+
+EXAMPLES:
+    clear
+    cls
+
+NOTES:
+    Shell command only.
+
+EXIT — Close the interactive shell.
+
+AUTHENTICATION:
+    Local operation
+
+EXAMPLES:
+    exit
+    quit
+
+NOTES:
+    Saved JWT tokens are preserved.

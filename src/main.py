@@ -8,6 +8,7 @@ from pathlib import Path
 
 import httpx
 import i18n
+import help_text
 from shell import run_shell
 from client import Client, ApiError
 from config import load_config, save_session
@@ -15,7 +16,7 @@ from i18n import tr, initialize_language, save_language
 
 argparse._ = tr
 
-VERSION = '0.4.4'
+VERSION = '0.4.6'
 
 def configure_console():
     for stream in (sys.stdout, sys.stderr):
@@ -41,8 +42,15 @@ def expiry_days(value):
     return days
 
 
+class HelpParser(argparse.ArgumentParser):
+    def format_help(self):
+        if self.prog == 'piapav':
+            return help_text.general(VERSION)
+        return super().format_help()
+
+
 def parser():
-    p = argparse.ArgumentParser(prog='piapav', description=tr('PiaPav architecture analysis client'),
+    p = HelpParser(prog='piapav', description=tr('PiaPav architecture analysis client'),
                                 epilog=tr('Interactive shell: help [command], clear/cls, exit/quit, version.'))
     p.add_argument('--version', action='version', version=VERSION)
     p.add_argument('--lang', choices=('en', 'ru'), help=tr('Interface language (en or ru)'))
@@ -51,7 +59,7 @@ def parser():
     auth.add_argument('--jwt', action='store_true', help=tr('Use saved JWT instead of session or environment API key'))
     sub = p.add_subparsers(dest='command', required=True)
     def command(name, description):
-        return sub.add_parser(name, help=tr(description), description=tr(description))
+        return sub.add_parser(name, help=tr(description), description=help_text.title(name), epilog=help_text.details(name), formatter_class=argparse.RawDescriptionHelpFormatter)
     r = command('register', 'Register an account')
     for name in ('name', 'surname', 'login'):
         r.add_argument('--' + name, required=True, help=tr(name.capitalize()))
@@ -72,11 +80,11 @@ def parser():
     a.add_argument('--output', type=Path, help=tr('Save response JSON to file'))
     keys = command('keys', 'Manage API keys (JWT required)')
     key_sub = keys.add_subparsers(dest='key_command', required=True)
-    key_sub.add_parser('list', help=tr('List API keys'), description=tr('List API keys'))
-    create = key_sub.add_parser('create', help=tr('Create API key'), description=tr('Create API key'))
+    key_sub.add_parser('list', help=tr('List API keys'), description=help_text.title('keys list'), epilog=help_text.details('keys list'), formatter_class=argparse.RawDescriptionHelpFormatter)
+    create = key_sub.add_parser('create', help=tr('Create API key'), description=help_text.title('keys create'), epilog=help_text.details('keys create'), formatter_class=argparse.RawDescriptionHelpFormatter)
     create.add_argument('--name', required=True, type=key_name, help=tr('Key name'))
     create.add_argument('--expires-in-days', required=True, type=expiry_days, help=tr('Validity in days (1–365)'))
-    revoke = key_sub.add_parser('revoke', help=tr('Revoke API key'), description=tr('Revoke API key'))
+    revoke = key_sub.add_parser('revoke', help=tr('Revoke API key'), description=help_text.title('keys revoke'), epilog=help_text.details('keys revoke'), formatter_class=argparse.RawDescriptionHelpFormatter)
     revoke.add_argument('key_id', type=int, help=tr('Key ID'))
     return p
 

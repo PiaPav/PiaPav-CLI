@@ -4,6 +4,7 @@ import shlex
 import sys
 
 from i18n import tr
+from help_text import shell_help
 
 
 def split_command(line):
@@ -43,7 +44,14 @@ def run_shell(execute, version, url):
         if args == ['help']:
             args = ['--help']
         elif args[0] == 'help':
+            text = shell_help(' '.join(args[1:]))
+            if text is not None:
+                print(text)
+                continue
             args = args[1:] + ['--help']
+        elif len(args) == 2 and args[1] in ('--help', '-h') and shell_help(args[0]) is not None:
+            print(shell_help(args[0]))
+            continue
         elif args == ['version']:
             args = ['--version']
         try:
