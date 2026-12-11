@@ -1,4 +1,3 @@
-
 name: Release | Linux
 
 on:
@@ -51,6 +50,7 @@ jobs:
 
           install -Dm755 dist/piapav "$pkg/usr/lib/piapav/piapav"
           install -Dm644 config.toml "$pkg/etc/piapav/config.toml"
+          install -Dm644 assets/icon.png "$pkg/usr/share/pixmaps/piapav.png"
 
           mkdir -p "$pkg/usr/bin" "$pkg/DEBIAN"
 
@@ -78,6 +78,7 @@ jobs:
           piapav --version
           piapav --lang en --help
 
+          test -f /usr/share/pixmaps/piapav.png
           test -f /etc/piapav/config.toml
           test -f /usr/lib/piapav/config.toml
 
