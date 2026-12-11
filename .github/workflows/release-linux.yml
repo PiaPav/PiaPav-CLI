@@ -70,7 +70,7 @@ jobs:
           Description: PiaPav architecture analysis CLI
           CONTROL
 
-          dpkg-deb --root-owner-group --build "$pkg" "release/piapav-cli_${version}-3_${arch}.deb"
+          dpkg-deb --root-owner-group --build "$pkg" "release/piapav-cli_${version}_${arch}.deb"
 
       - name: Test installation
         run: |
