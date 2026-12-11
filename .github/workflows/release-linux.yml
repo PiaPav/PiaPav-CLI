@@ -1,0 +1,95 @@
+
+name: Release | Linux
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    env:
+      PYTHONUTF8: '1'
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+
+      - run: uv python install 3.13
+      - run: uv sync --locked
+      - run: uv run python -m unittest discover -s tests -v
+      - run: uv run pyinstaller --clean --onefile --name piapav src/main.py
+
+      - name: Smoke test
+        run: |
+          dist/piapav --version
+          dist/piapav --lang en --help
+          dist/piapav --lang ru --help
+          printf 'version\nexit\n' | dist/piapav --lang ru
+
+      - name: Package Linux
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          version=$(uv run python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          arch=$(dpkg --print-architecture)
+
+          mkdir -p release portable/piapav-linux
+
+          install -m755 dist/piapav portable/piapav-linux/piapav
+          install -m644 config.toml portable/piapav-linux/config.toml
+
+          tar -C portable -czf "release/piapav-cli-${version}-linux-${arch}.tar.gz" piapav-linux
+
+          pkg=package
+
+          install -Dm755 dist/piapav "$pkg/usr/lib/piapav/piapav"
+          install -Dm644 config.toml "$pkg/etc/piapav/config.toml"
+
+          mkdir -p "$pkg/usr/bin" "$pkg/DEBIAN"
+
+          ln -s ../lib/piapav/piapav "$pkg/usr/bin/piapav"
+          ln -s /etc/piapav/config.toml "$pkg/usr/lib/piapav/config.toml"
+
+          printf '%s\n' /etc/piapav/config.toml > "$pkg/DEBIAN/conffiles"
+
+          cat > "$pkg/DEBIAN/control" <<CONTROL
+          Package: piapav-cli
+          Version: ${version}-3
+          Architecture: ${arch}
+          Maintainer: PiaPav contributors
+          Depends: libc6 (>= 2.39), zlib1g
+          Section: utils
+          Priority: optional
+          Description: PiaPav architecture analysis CLI
+          CONTROL
+
+          dpkg-deb --root-owner-group --build "$pkg" "release/piapav-cli_${version}-3_${arch}.deb"
+
+      - name: Test installation
+        run: |
+          sudo apt-get install -y ./release/*.deb
+          piapav --version
+          piapav --lang en --help
+
+          test -f /etc/piapav/config.toml
+          test -f /usr/lib/piapav/config.toml
+
+          tar -xzf release/*.tar.gz
+          ./piapav-linux/piapav --version
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: piapav-cli-linux-amd64
+          path: release/*
+
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          files: release/*

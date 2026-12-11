@@ -1,21 +1,29 @@
-name: Windows release
+
+name: Release | Windows
+
 on:
   push:
     tags: ['v*']
+
 permissions:
   contents: write
+
 env:
   PYTHONUTF8: "1"
   PYTHONIOENCODING: "utf-8"
+
 jobs:
   build:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
+
       - run: uv python install 3.13
       - run: uv sync --locked
+      - run: uv run python -m unittest discover -s tests -v
       - run: uv run pyinstaller --clean --onefile --name piapav src/main.py
+
       - name: Smoke test
         shell: pwsh
         run: |
@@ -27,11 +35,19 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           @('help analyze', 'unknown-command', 'version', 'exit') | .\dist\piapav.exe --lang ru
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - run: Copy-Item config.toml dist/config.toml
-      - run: Compress-Archive -Path dist/piapav.exe,dist/config.toml -DestinationPath piapav-windows.zip
+
+      - name: Package Windows
+        shell: pwsh
+        run: |
+          $version = uv run python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force release | Out-Null
+          Compress-Archive -Path dist/piapav.exe,dist/config.toml -DestinationPath "release/piapav-cli-$version-windows-amd64.zip"
+          Copy-Item dist/piapav.exe "release/piapav-cli-$version-windows-amd64.exe"
+          Copy-Item dist/config.toml release/config.toml
+
       - uses: softprops/action-gh-release@v2
         with:
-          files: |
-            dist/piapav.exe
-            dist/config.toml
-            piapav-windows.zip
+          files: release/*
